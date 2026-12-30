@@ -1,0 +1,61 @@
+/** The main path: what comes next, who has something to say about it, and which comic page follows. Only rules and words in here. Every step looks at the save and says whether it is done, so an old save simply starts further along. */
+import type { SeriesId } from '../sim/season.ts'; import type { PlaceId, Story } from './save.ts'; import type { Who } from './people.ts'; import type { PageId } from './comic.ts';
+import { count, take } from './save.ts';
+/** Best season result in a series, or 99. */ export const placed = (s: Story, ...l: SeriesId[]) => Math.min(99, ...l.map(i => s.placed[i] ?? 99));
+export interface Step { id: string; ch: 1 | 2 | 3 | 4 | 5; /** The card. */ todo: (s: Story) => string; done: (s: Story) => boolean; /** Comic page when it is done. */ page?: PageId }
+export const SEAT = 5;
+const hot = (s: Story, l: [SeriesId, string][], none: string) => { const on = l.filter(([i]) => s.book.open.includes(i)); return on.length ? `Finish top 3 in ${on.map(([, n]) => n).join(' or ')}` : none; };
+export const STEPS: Step[] = [
+  { id: 'hello', ch: 1, todo: () => 'Say hello to Grandma', done: s => !!s.met.grandma },
+  { id: 'kart', ch: 1, todo: s => s.kart === 0 ? count(s.bag, 'scrap') >= SEAT ? 'Build the seat at the kart frame' : `Get ${SEAT} scrap from old car parts in the Back Forty` : s.kart === 1 ? s.seen.kartWheels ? 'Fit the wheels on the kart' : 'Ask Darlene about kart wheels, on Main Street' : s.kart === 2 ? s.seen.kartEngine ? 'Fit the engine in the kart' : 'Ask Otis about an engine' : 'Start the kart', done: s => s.kart > 3 },
+  { id: 'cup', ch: 1, todo: s => s.runsIn ? 'Finish top 3 in a Tiny Wheels Cup' : 'Join a Tiny Wheels Cup at Mudlick or the Airfield', done: s => placed(s, 'kartdirt', 'kartroad') <= 3, page: 'petty' },
+  { id: 'barn', ch: 1, todo: s => !s.seen.barn ? 'Talk to Raylene about her barn' : s.fix?.own ? 'Finish the barn find in your garage' : 'Ring the desk in your garage for the barn find', done: s => s.own.includes('dirt'), page: 'barn' },
+  { id: 'hank', ch: 1, todo: () => 'Beat Big Hank one on one at Mudlick', done: s => !!s.best.duel_hank },
+  { id: 'key', ch: 1, todo: () => 'Go and see Grandma', done: s => !!s.seen.key, page: 'key' },
+  { id: 'family', ch: 2, todo: s => { const n = ['engine', 'brakes', 'frame'].filter(k => !s.parts[k]); return n.length ? `Make parts for the family car at the foundry: ${n.join(', ')}` : 'Finish the family car in the shed'; }, done: s => s.own.includes('family'), page: 'family' },
+  { id: 'up2', ch: 2, todo: s => hot(s, [['parka', 'PARKA'], ['free', 'Formula Free']], hot(s, [['mud', 'the Mudslinger Nationals']], hot(s, [['wing', 'the Big Wing series']], 'Finish top 3 in a Tiny Wheels Cup'))), done: s => placed(s, 'parka', 'free') <= 3 },
+  { id: 'hangar', ch: 3, todo: () => 'Buy the old hangar at the Airfield, $25,000', done: s => s.hq.includes('hangar'), page: 'hangar' },
+  { id: 'up3', ch: 3, todo: s => hot(s, [['almost', 'the Almost Cup'], ['too', 'Formula Too'], ['breeze', 'Light Breeze']], hot(s, [['truck', 'the Truck Series']], 'Move up to a bigger series')), done: s => placed(s, 'almost', 'too', 'breeze') <= 3 },
+  { id: 'rusty', ch: 3, todo: () => 'Beat Rusty Wallet at Speedway Row', done: s => !!s.best.duel_rusty },
+  { id: 'team', ch: 4, todo: s => s.hq.includes('bays') ? 'Hire a driver at your headquarters' : 'Add bays 3 and 4 to your headquarters', done: s => s.team.length > 0, page: 'team' },
+  { id: 'up4', ch: 4, todo: s => hot(s, [['cup', 'the Turn Left Cup'], ['won', 'Formula Won'], ['windy', 'the Windy Car Series']], 'Move up to a top series'), done: s => placed(s, 'cup', 'won', 'windy') <= 3 },
+  { id: 'cash', ch: 4, todo: () => "Beat Petty Cash's team at Speedway Row", done: s => !!s.best.duel_cash, page: 'doom' },
+  { id: 'last', ch: 5, todo: () => 'Win the last dirt race at Rooster Ridge', done: s => !!s.best.duel_last, page: 'end' } ];
+/** The step you are on, or null when the story is finished. */ export const step = (s: Story): Step | null => STEPS.find(q => !q.done(s)) ?? null;
+export const chapter = (s: Story) => step(s)?.ch ?? 5;
+export const CHAPTERS = ['', 'Local racer', 'Contender', 'Champion', 'Owner', 'The last race'];
+
+/** Story talk comes before anything else somebody has to say. */
+export interface Talk { who: Who; when: (s: Story) => boolean; says: string[]; then?: (s: Story) => void }
+export const TALKS: Talk[] = [
+  { who: 'grandma', when: s => !s.met.grandma && s.kart < 4, says: ['There you are, NAME! Welcome home. The garage is yours, the field is yours, and so is the smell in the garage.', 'That bare kart frame by the garage was your grandpa\'s. It needs a seat, wheels and an engine. He would want you to have it.', 'Make the seat from old car parts. They are all over the Back Forty. Then ask Darlene and Otis. And take these turnip seeds.'] },
+  { who: 'grandma', when: s => !!s.best.duel_hank && !s.seen.key, says: ['Big Hank called. He cried a little. So you really can drive.', 'I kept this key in my apron for two years. I was scared, NAME. I already gave racing one of mine.', 'Your grandpa and your father built that car together. They never got to finish it. You should be the one.'], then: s => { s.seen.key = true; } },
+  { who: 'grandma', when: s => s.own.includes('family') && !s.seen.gFamily, says: ['That sound. I have not heard that sound in years.', 'They would both be grinning like fools. So am I.'], then: s => { s.seen.gFamily = true; } },
+  { who: 'darlene', when: s => s.kart < 4 && !s.seen.kartWheels && !!s.met.grandma, says: ['You must be NAME. I run Knuckle Buster Tools. If it is bent, I sell the thing that bent it.', 'Kart wheels? A box of four, in my back room since your grandpa ordered them. He paid already. Take them.'], then: s => { s.seen.kartWheels = true; } },
+  { who: 'otis', when: s => s.kart < 4 && !s.seen.kartEngine && !!s.met.grandma, says: ['Otis. I fixed cars with your grandpa. He held the flashlight wrong for thirty years.', 'An engine for the kart? I have been keeping it warm. It is under my hat rack. Take it before I name it.'], then: s => { s.seen.kartEngine = true; } },
+  { who: 'raylene', when: s => placed(s, 'kartdirt', 'kartroad') <= 3 && !s.seen.barn, says: ['Top three! Then you have earned a look in my barn, NAME.', 'There is a dirt car under the hay. A chicken lives in it. Lived. I moved her.', 'I had it towed to your garage. Clean it, put four wheels on it, and it is yours. Ring the desk.'], then: s => { s.seen.barn = true; } },
+  { who: 'hank', when: s => s.own.includes('dirt') && !s.best.duel_hank, says: ['So the kart kid has a real car now. Mudlick. You and me. Nobody else.', 'Go to the sign-up table when you are ready. Bring a tow rope. For you.'] },
+  { who: 'hank', when: s => !!s.best.duel_hank && !s.seen.hankLost, says: ['I braked. I actually braked. You did that to me, NAME.', 'Eleven years. Fine. You are the champion of Mudlick. Your grandma is looking for you.'], then: s => { s.seen.hankLost = true; } },
+  { who: 'bob', when: s => placed(s, 'mud') <= 3 && !s.truck, says: ['Top three in the Mudslinger. Hm. HM.', 'Fine! You and me, one on one at Mudlick. If you win, you get the truck. If I win, you wash the truck.'] },
+  { who: 'bob', when: s => s.truck && !s.seen.bobLost, says: ['Take care of her. She likes premium. She likes being told she is pretty.', 'I am not crying. It is exhaust.'], then: s => { s.seen.bobLost = true; } },
+  { who: 'dingus', when: s => !!s.best.duel_cash && !s.best.duel_last, says: ['NAME. I signed something I should not have. Petty Cash gets the whole farm if nobody beats that team at Rooster Ridge.', 'One last dirt race. Winner takes Eagle Factory. I cannot beat them. I think you can. Bring the family car.'] },
+  { who: 'dingus', when: s => !!s.best.duel_last && !s.seen.dingusJob, says: ['Boss! Can I call you boss? I am going to call you boss.', 'The farm is yours, the track is yours, and I start at six. I would have started at six anyway.'], then: s => { s.seen.dingusJob = true; } },
+  { who: 'josie', when: s => s.own.includes('dirt') && !s.seen.pizzaJob, says: ['You have a car that slides! Then you have a job, NAME.', 'Pizzas for Maple Heights. Hot and in one piece. The faster and smoother, the better they tip. Ask at the counter.'], then: s => { s.seen.pizzaJob = true; } } ];
+export const talkOf = (s: Story, who: string) => TALKS.find(t => t.who === who && t.when(s)) ?? null;
+/** The kart, one part at a time. Gives back what is missing, or what was done. */
+export function buildKart(s: Story): { ok: boolean; say: string } { if (s.kart === 0) { if (!take(s.bag, 'scrap', SEAT)) return { ok: false, say: `A seat takes ${SEAT} scrap. You have ${count(s.bag, 'scrap')}. Take old car parts apart in the Back Forty.` }; s.kart = 1; return { ok: true, say: 'A seat! Not a soft one.' }; }
+  if (s.kart === 1) { if (!s.seen.kartWheels) return { ok: false, say: 'It needs wheels. Darlene at Knuckle Buster Tools may know.' }; s.kart = 2; return { ok: true, say: 'Four wheels. All round.' }; }
+  if (s.kart === 2) { if (!s.seen.kartEngine) return { ok: false, say: 'It needs an engine. Otis is by the garage.' }; s.kart = 3; return { ok: true, say: 'The engine is in. Give it a kick!' }; } s.kart = 4; return { ok: true, say: 'It runs! Mind the smoke.' }; }
+
+// ---- where things are ----
+/** Which roads and doors lead where. */
+const ROADS: [PlaceId, PlaceId][] = [['yard', 'street'], ['yard', 'farmroad'], ['yard', 'house'], ['yard', 'garage'], ['yard', 'rv'], ['yard', 'shed'], ['street', 'mudlick'], ['street', 'airfield'], ['street', 'maple'], ['street', 'row'], ['street', 'quarry'], ['farmroad', 'rooster'], ['farmroad', 'dingus'], ['airfield', 'hq'], ['quarry', 'mine'], ...(['diner', 'tools', 'pizza', 'coffee', 'market', 'goods', 'barber', 'music', 'bait', 'bakery', 'laundry', 'post', 'home1', 'home2', 'home3', 'home4'] as PlaceId[]).map(p => ['street', p] as [PlaceId, PlaceId])];
+/** The next place on the way from one to another. */
+export function way(from: PlaceId, to: PlaceId): PlaceId | null { const back = new Map<PlaceId, PlaceId>([[to, to]]), q = [to]; while (q.length) { const p = q.shift()!; if (p === from) return back.get(p)!; for (const [a, b] of ROADS) { const n = a === p ? b : b === p ? a : null; if (n && !back.has(n)) { back.set(n, p); q.push(n); } } } return null; }
+/** Which roads are open. */
+export const opened = (s: Story, p: PlaceId) => p === 'mudlick' || p === 'airfield' ? s.kart > 3 : p === 'maple' ? s.own.includes('dirt') : p === 'rooster' ? s.own.includes('dirt') : p === 'quarry' ? !!s.seen.key : p === 'row' ? s.book.open.some(i => i !== 'kartdirt' && i !== 'kartroad' && i !== 'wing' && i !== 'mud') : true;
+type Mark = [PlaceId, number, number];
+const TABLE: Record<'mudlick' | 'airfield' | 'row' | 'rooster', Mark> = { mudlick: ['mudlick', 12, 4], airfield: ['airfield', 2, 107.8], row: ['row', -6, -3.6], rooster: ['rooster', 12, 46] };
+/** The spot of the next step, for the yellow arrow. */
+export function goalAt(s: Story): Mark | null { if (s.pizza?.left.length) { const m = PIZZA[s.pizza.left[0]]; return ['maple', m[0], m[1] + 1]; } const q = step(s), kart: Mark = ['yard', -9.5, 5.2]; if (!q) return null; switch (q.id) { case 'hello': return ['yard', 7.6, -5.4]; case 'kart': return s.kart === 0 ? count(s.bag, 'scrap') >= SEAT ? kart : ['yard', -12, 18] : s.kart === 1 ? s.seen.kartWheels ? kart : ['tools', 0, -1.6] : s.kart === 2 ? s.seen.kartEngine ? kart : ['yard', -8.6, -1.8] : kart; case 'cup': return s.book.runs.kartroad && !s.book.runs.kartdirt ? TABLE.airfield : TABLE.mudlick; case 'barn': return s.seen.barn ? ['garage', -3.4, 3.5] : ['market', 0, -1.6]; case 'hank': return TABLE.mudlick; case 'key': return ['yard', 17.6, 23.6]; case 'family': return ['engine', 'brakes', 'frame'].some(k => !s.parts[k]) ? ['quarry', 9, -6] : ['shed', 0, 1]; case 'up2': return s.book.open.includes('parka') ? TABLE.row : s.book.open.includes('free') ? TABLE.airfield : TABLE.mudlick; case 'hangar': return ['airfield', -50, 96]; case 'team': return ['hq', 0, 3]; case 'last': return TABLE.rooster; default: return TABLE.row; } }
+/** Doors of Maple Heights, same order as in places2.ts. */ const PIZZA: [number, number][] = [[-42, -8], [-24, -8], [-6, -8], [12, -8], [30, -8], [-36, 19], [-12, 19], [12, 19]];

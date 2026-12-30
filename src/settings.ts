@@ -1,0 +1,11 @@
+/** What Tim has picked, remembered on this device. */
+import { EXTRA, LAST, STOCK_TUNE, type CarId, type Tune } from './sim/cars.ts'; import type { TrackId } from './sim/track.ts'; import type { Level } from './sim/race.ts';
+export type ViewName = 'high' | 'chase' | 'top';
+const D = { music: .4, sfx: .8, engine: .5, steer: true, brakes: true, slides: true, gasHelp: true, roadHelp: true, thumb: 'slide' as 'slide' | 'buttons', zoom: 1, short: false, hi: 1, wheels2: 1, wheels3: 1, wheels4: 1, view: 'high' as ViewName, level: 'normal' as Level, autoLevel: true, race: true, /** Driving in town: like the races, or point the stick where you want to go. */ townDrive: 'race' as 'race' | 'point', townTurn: true, car: 'kart' as CarId, track: 'bowl' as TrackId, vibrate: true, tunes2: {} as Record<string, Tune> };
+const load = (): typeof D => { try { const s = JSON.parse(localStorage.getItem('mcv-test') ?? '{}'); /* the high view became the normal one: start everybody there once */ if (!s.hi) s.view = 'high'; /* the open-wheel cars got better out of the box: turn saved sliders down by the same amount, so a car Tim already set up feels as he left it */
+  const fold = (k: string, e?: Tune) => { const t = s.tunes2?.[k] as Tune | undefined; if (!e || !t) return; const n = { ...STOCK_TUNE, ...t }, q = Object.keys(STOCK_TUNE) as (keyof Tune)[], v = q.every(f => n[f] === 1) ? null : Object.fromEntries(q.map(f => [f, Math.max(.6, Math.min(1.4, Math.round(n[f] / e[f] * 100) / 100))])); if (!v || q.every(f => v[f] === 1)) delete s.tunes2[k]; else s.tunes2[k] = v; };
+  if (!s.wheels2) for (const k of Object.keys(s.tunes2 ?? {})) fold(k, EXTRA[k.split('-')[0] as CarId]); if (!s.wheels3) fold('formula-road', LAST['formula-road']); if (!s.wheels4) fold('kart-oval', LAST['kart-oval']);
+  return { ...D, ...s, hi: 1, wheels2: 1, wheels3: 1, wheels4: 1 }; } catch { return { ...D }; } };
+export const settings = load(); export const save = (p: Partial<typeof D> = {}) => { Object.assign(settings, p); try { localStorage.setItem('mcv-test', JSON.stringify(settings)); } catch { /* private window */ } };
+/** Changes on top of the normal car. A road course has its own, because Tim likes the stock car set up differently there. */
+export const tuneOf = (c: CarId, kind: string): Tune => ({ ...STOCK_TUNE, ...settings.tunes2[`${c}-${kind}`] });

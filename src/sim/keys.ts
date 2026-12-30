@@ -1,0 +1,2 @@
+/** Turns on/off steering keys into a smooth wheel. The faster you go, the slower it winds on, so a tap is a small nudge. Letting go is always quick. */
+export const wheel = (now: number, want: number, dt: number, speed: number) => { const on = want !== 0 && (now === 0 || Math.sign(want) === Math.sign(now)), fast = Math.min(1, speed / 55), rate = (on ? (Math.abs(now) < .35 ? 5 - 2.9 * fast : 3.6 - 1.8 * fast) : 8) * dt; return now + Math.max(-rate, Math.min(rate, want - now)); };

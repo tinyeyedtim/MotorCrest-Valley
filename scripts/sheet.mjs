@@ -1,0 +1,3 @@
+/** Puts pictures side by side. node scripts/sheet.mjs <out.jpg> <columns> <width of each> <pictures...> */
+import { chromium } from 'playwright-core'; import { readFileSync } from 'fs'; const [, , out, cols, w, ...f] = process.argv, b = await chromium.launch({ channel: 'msedge' }), p = await b.newPage({ viewport: { width: cols * (+w + 6), height: 400 } });
+await p.setContent(`<body style="margin:0;display:grid;grid-template-columns:repeat(${cols},${w}px);gap:6px;align-items:start">${f.map(x => `<img style="width:100%" src="data:image/png;base64,${readFileSync(x).toString('base64')}">`).join('')}`); await p.waitForFunction(() => [...document.images].every(i => i.complete)); await p.screenshot({ path: out, fullPage: true, type: 'jpeg', quality: 86 }); await b.close();

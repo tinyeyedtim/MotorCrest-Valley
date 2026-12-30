@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>lineup</title><style>@font-face{font-family:Bangers;src:url(/f/bangers-latin-400-normal.woff2)}body{margin:0;background:#8fd05a;overflow:hidden}canvas{position:fixed;inset:0}b{position:fixed;transform:translate(-50%,0) rotate(-1.5deg);font:400 25px Bangers;background:#fffdf4;border:4px solid #0b0d11;box-shadow:4px 4px 0 #0b0d11;padding:1px 10px;white-space:nowrap;letter-spacing:.3px}</style><canvas id="c"></canvas>
+<script type="module">
+/** Every car model we already own, side by side, to help Tim choose. */
+import * as T from 'three'; import { World, Ground, rgb } from '/src/kit/world3d.ts'; import { raceCar } from '/src/kit/cars3d.ts';
+const w = new World(document.getElementById('c'), 'green'); w.size(innerWidth, innerHeight); await document.fonts.load('25px Bangers');
+const g = new Ground(100, w.s); g.start(); g.quad([-90, 0, 90], [90, 0, 90], [90, 0, -90], [-90, 0, -90], rgb('#8fd05a'), 1); g.end();
+const L = [['kart', 1995, 'Kart', '#1f8f86', '#ffd12b', 3.4], ['sprint', 1985, 'Winged dirt car', '#d7263d', '#ffd12b', 5], ['sprint', 2020, 'Newer winged car', '#8b4be0', '#ffd12b', 5], ['stock', 1965, '1960s stock car', '#a9653a', '#d9c49a', 5.4], ['stock', 1974, '1970s stock car', '#1b6fe0', '#fffdf4', 5.4], ['stock', 1985, '1980s stock car', '#d7263d', '#22242f', 5.4], ['truck', 2005, 'Truck', '#2fae5a', '#ffd12b', 5.6], ['stock', 2002, '2000s stock car', '#ff7a1a', '#22242f', 5.4], ['stock', 2024, 'Modern stock car', '#19b5fe', '#fffdf4', 5.4], ['formula', 1965, '1960s open wheel', '#1f8a4c', '#ffd12b', 5], ['formula', 1998, '1990s open wheel', '#1f8f86', '#fffdf4', 5.4], ['formula', 2024, 'Modern open wheel', '#d7263d', '#fffdf4', 5.6]];
+w.cam.fov = 31; w.cam.position.set(0, 34, 36); w.cam.lookAt(0, 0, 1.2); w.cam.updateMatrixWorld(); w.cam.updateProjectionMatrix();
+L.forEach(([k, y, n, a, b, len], i) => { const x = (i % 4 - 1.5) * 8.6, z = (Math.floor(i / 4) - 1) * 7.8, c = raceCar(k, y, [a, b], '7', len); c.position.set(x, 0, z); c.rotation.y = -.55; w.s.add(c); const [sx, sy] = w.spot(x, 0, z + 2.5); document.body.insertAdjacentHTML('beforeend', `<b style="left:${sx}px;top:${sy}px">${i + 1}. ${n}</b>`); });
+w.start(); w.render(1, 500); document.title = 'done';
+</script>

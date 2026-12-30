@@ -1,0 +1,58 @@
+/** The comic pages. Every panel is a little stage built from the game's own models and drawn once, so it always matches the game. */
+import * as T from 'three'; import { Kit, inkMat, lineMat, rgb, type Model } from '../kit/ink3d.ts'; import { clay, fetchClay } from '../kit/clay.ts'; import { act, folkMat, give, wear, type Job, type Look, type Tool } from '../kit/folk.ts'; import { raceCar } from '../kit/cars3d.ts'; import type { CarKind } from '../kit/bits.ts'; import type { World } from '../kit/world3d.ts'; import { L, TOWN, myLook, type Who } from './people.ts'; import type { Story } from './save.ts'; import { colors } from './races.ts';
+export type PageId = 'open' | 'petty' | 'barn' | 'key' | 'family' | 'hangar' | 'team' | 'doom' | 'end';
+type Body = [who: Who | 'me' | 'driver' | 'grandpa' | 'father' | 'cash', x: number, z: number, a: number, job: Job, tool?: Tool];
+type Car = [CarKind, number, string, string, string, number, number, number, number];
+export interface Panel { /** Sky and ground. */ sky: string; land: string; folk?: Body[]; cars?: Car[]; /** Sculpted props: name, x, z, turn, size. */ props?: [string, number, number, number, number][]; set?: 'garage' | 'barn' | 'shed' | 'hangar' | 'fence' | 'road' | 'sold'; /** Camera: where, and what it looks at. */ eye: [number, number, number]; at: [number, number, number]; fov?: number; /** Caption at the top, and what somebody says. */ cap?: string; say?: string; wide?: boolean }
+const FAMILY: [string, string] = ['#1f8f86', '#ffd12b'], fam = (x: number, z: number, a: number, len = 5): Car => ['stock', 1968, ...FAMILY, '7', x, z, a, len];
+export const PAGES: Record<PageId, Panel[]> = {
+  open: [
+    { sky: '#ffb03a', land: '#d99a58', cars: [fam(0, 0, .5)], folk: [['grandpa', -1.8, 1.9, 1.2, 'hips'], ['father', 1.9, 2.1, 1.9, 'wave']], set: 'fence', eye: [1, 3, 12], at: [0, 1.4, 0], cap: 'Your grandpa and your father built a race car together.', wide: true },
+    { sky: '#2b3142', land: '#3b4152', set: 'fence', props: [['w_flag', 0, 0, 0, 1]], eye: [0, 2.4, 9], at: [0, 1.3, 0], cap: 'One day your father went racing, and did not come home.' },
+    { sky: '#46608c', land: '#2f5a48', set: 'shed', folk: [['grandpa', 1.8, 2.4, -1.9, 'arms']], eye: [2, 3, 13], at: [0, 2, 0], cap: 'Grandpa locked the car away. He never raced again.' },
+    { sky: '#86d8ff', land: '#7cc653', set: 'road', folk: [['me', -.4, 1.6, 1.4, 'idle']], eye: [-3.4, 2.4, 8], at: [0, 1.5, 0], cap: 'Now he is gone, and he left the place to you.' },
+    { sky: '#ffd12b', land: '#7cc653', set: 'garage', folk: [['grandma', 1.8, 2.6, 1.8, 'wave'], ['me', -1.8, 3, .3, 'wave']], eye: [0, 3.2, 12], at: [0, 1.7, 0], say: 'You made it! Mind the smell.' } ],
+  petty: [
+    { sky: '#19b5fe', land: '#d99a58', folk: [['me', 0, .4, 1.57, 'cheer'], ['kid', -1.7, 0, 1.4, 'cheer'], ['skeeter', 1.7, 0, 1.7, 'cheer']], set: 'fence', eye: [0, 2.4, 9], at: [0, 1.4, 0], cap: 'A real result! The whole valley heard about it.', wide: true },
+    { sky: '#d7263d', land: '#6f7a90', cars: [['stock', 1995, '#19b5fe', '#d7263d', '44', -1.4, -1.6, .3, 5]], folk: [['cash', 1.3, 1.2, 1.7, 'hips']], eye: [1.6, 2.2, 8], at: [.4, 1.4, 0], say: 'Petty Cash. I own things.' },
+    { sky: '#8b4be0', land: '#6f7a90', folk: [['cash', 0, 0, 1.57, 'point']], eye: [.5, 2.1, 4.6], at: [0, 1.8, 0], say: 'I am buying this valley. It will make a lovely parking lot.' } ],
+  barn: [
+    { sky: '#ffb03a', land: '#8a5a34', set: 'barn', cars: [['stock', 1965, 'me', 'me', '7', 0, 2.2, .4, 5]], folk: [['me', -2.6, 4, .6, 'cheer'], ['raylene', 3, 3.6, 2, 'clap']], eye: [0, 3.4, 14], at: [0, 1.9, 0], cap: 'Forty years under the hay. It started on the second try.', wide: true },
+    { sky: '#2fae5a', land: '#d99a58', cars: [['stock', 1974, '#d7263d', '#22242f', '66', -1.6, -1.4, .2, 5]], folk: [['hank', 1.5, 1, 1.7, 'arms']], eye: [1.8, 2.2, 7.5], at: [.4, 1.5, 0], say: 'Mudlick. You and me, kart kid.' } ],
+  key: [
+    { sky: '#ffb0cf', land: '#7cc653', folk: [['grandma', .9, 0, 3, 'hold'], ['me', -1, 0, 0, 'idle']], eye: [0, 2.2, 6], at: [0, 1.5, 0], say: 'They never got to finish it.' },
+    { sky: '#46608c', land: '#4f7a48', set: 'shed', folk: [['me', 0, 2.2, -1.57, 'hold']], eye: [2.6, 2.8, 12], at: [0, 2, 0], cap: 'The lock had not turned in years.' },
+    { sky: '#ffd12b', land: '#8a5a34', cars: [['stock', 1968, '#8a7a5a', '#6b5a40', '', 0, 0, .5, 5]], folk: [['me', -2.4, 2, .5, 'idle']], eye: [1, 2.8, 10], at: [0, 1.2, 0], cap: 'Chapter 2: Contender', wide: true } ],
+  family: [
+    { sky: '#ff7a1a', land: '#8a5a34', cars: [fam(0, 0, .5)], folk: [['me', -2.6, 1.8, .6, 'cheer'], ['grandma', 2.7, 2, 2.2, 'clap'], ['otis', 3.8, 1, 2.3, 'cheer']], eye: [0, 3, 12], at: [0, 1.3, 0], cap: 'Three generations, one car. Finished.', wide: true } ],
+  hangar: [
+    { sky: '#19b5fe', land: '#6f7a90', set: 'hangar', folk: [['me', -1.4, 4, .4, 'hips'], ['otis', 1.4, 4, 2.6, 'point']], eye: [0, 3.6, 17], at: [0, 2.6, 0], say: 'It has a roof. Most of one.', wide: true } ],
+  team: [
+    { sky: '#8b4be0', land: '#6f7a90', set: 'hangar', cars: [['stock', 1995, '#1f8f86', '#ffd12b', '7', -3, 2.4, .4, 5], ['formula', 1995, '#1f8f86', '#ffd12b', '7', 3.4, 2.4, 2.7, 5]], folk: [['me', 0, 4.6, 1.57, 'arms']], eye: [0, 3.6, 17], at: [0, 2, 0], cap: 'Your own team. Your name on the door.', wide: true },
+    { sky: '#d7263d', land: '#6f7a90', folk: [['cash', 0, 0, 1.57, 'point']], eye: [-.6, 2.1, 4.8], at: [0, 1.7, 0], say: 'Cute. I have four teams and a yacht.' } ],
+  doom: [
+    { sky: '#5a4a7a', land: '#5f8a48', set: 'sold', folk: [['dingus', -1.6, 2.4, 1.2, 'lean'], ['cash', 1.8, 2.4, 1.9, 'cheer']], eye: [0, 3, 11], at: [0, 1.7, 0], say: 'I read the small print. He did not.' },
+    { sky: '#d7263d', land: '#8a5a34', folk: [['dingus', .8, 0, 2.8, 'wave'], ['me', -1, 0, .1, 'hips']], eye: [0, 2.2, 6], at: [0, 1.5, 0], say: 'One last dirt race. Winner takes the farm.' },
+    { sky: '#ffb03a', land: '#d99a58', cars: [fam(0, 0, .5)], folk: [['driver', -2.5, 1.8, .5, 'hips']], set: 'fence', eye: [1, 2.6, 11], at: [0, 1.3, 0], cap: 'There is only one car for this.', wide: true } ],
+  end: [
+    { sky: '#ffd12b', land: '#d99a58', cars: [fam(0, 0, .5)], folk: [['driver', -2.6, 1.8, .8, 'cheer'], ['dingus', 2.8, 1.8, 2.2, 'cheer'], ['kid', 4, .6, 2.2, 'cheer'], ['hank', -4.2, .4, .9, 'clap']], eye: [0, 3, 12], at: [0, 1.5, 0], cap: 'The car they never finished won the race that mattered.', wide: true },
+    { sky: '#ff7a1a', land: '#7cc653', set: 'fence', folk: [['grandma', 0, .7, 1.57, 'wave']], eye: [.6, 2, 6], at: [0, 1.5, 0], cap: 'She watched the whole thing from the fence.' },
+    { sky: '#19b5fe', land: '#6f7a90', cars: [['stock', 1995, '#19b5fe', '#d7263d', '44', 0, 0, 3.4, 5]], folk: [['cash', 2.6, 1.6, 2, 'hips']], eye: [1, 2.4, 9], at: [.8, 1.2, 0], say: 'Keep your valley. I will buy a different one.' },
+    { sky: '#ffb0cf', land: '#7cc653', folk: [['me', 0, .8, 1.57, 'wave'], ['grandma', 1.6, .4, 1.7, 'wave'], ['dingus', -1.7, .4, 1.4, 'wave'], ['otis', 3.1, 0, 1.8, 'cheer'], ['darlene', -3.2, 0, 1.3, 'cheer']], eye: [0, 2.8, 10], at: [0, 1.4, 0], cap: 'The highway still goes around the town. People take the exit now.', wide: true } ] };
+
+const CAST: Record<string, Look> = { grandpa: L('pip', 'vern', '#1f8f86', '#ffd12b', '#f1c096', '#e8e4da', '#2b3550', 14), father: L('ace', 'ace', '#1f8f86', '#ffd12b', '#e0a070', '#5a3a22', '#2b3550', 14), cash: TOWN.cash.look };
+const both = (m: Model) => { const g = new T.Group(); for (const q of [new T.Mesh(m.solid, m.pen ? folkMat() : inkMat()), new T.Mesh(m.line, m.pen ?? lineMat)]) { q.frustumCulled = false; g.add(q); } return g; };
+function backdrop(k: Panel['set']): Kit | null { if (!k) return null; const g = new Kit(), P = '#fffdf4', I = '#0b0d11';
+  if (k === 'fence') { for (let i = -7; i < 8; i++) g.box(.22, 1.2, .22, P, i * 1.5, .6, -2.4, .8); for (const y of [.5, .95]) g.box(22, .16, .12, P, 0, y, -2.4, .7); }
+  else if (k === 'road') { g.box(3.4, .06, 40, '#5c6579', 1.6, .03, -14, .8); for (let i = 0; i < 10; i++) g.box(.2, .04, 1.3, '#ffd12b', 1.6, .08, 3 - i * 3, 0); g.box(.16, 2, .16, '#8a5228', -2.4, 1, -.4, .8).box(2.6, 1, .14, P, -2.4, 2, -.3); }
+  else if (k === 'sold') { g.box(.2, 2.6, .2, '#8a5228', -1.6, 1.3, -1).box(.2, 2.6, .2, '#8a5228', 1.6, 1.3, -1).box(4.2, 1.7, .16, '#d7263d', 0, 2.6, -.9).box(3.7, 1.2, .1, P, 0, 2.6, -.8, .6); }
+  else { const [w, h, c, r, d] = k === 'garage' ? [9, 4, '#e9dfc8', '#1f8f86', '#c5ccd8'] as const : k === 'shed' ? [6.4, 3.7, '#a8442f', '#5a4632', '#c9583f'] as const : k === 'barn' ? [11, 5, '#c23b2c', '#5a4632', '#120d0b'] as const : [17, 6, '#8d94a3', '#5a6377', '#2b3142'] as const; g.box(w, h, 5, c, 0, h / 2, -3.4); const n = k === 'garage' ? 0 : k === 'hangar' ? 2.4 : 2.8; if (n) { const s = new T.Shape(); s.moveTo(-w / 2 - .5, 0); s.lineTo(w / 2 + .5, 0); s.lineTo(0, n); s.closePath(); g.add(new T.ExtrudeGeometry(s, { depth: 6, bevelEnabled: false }), r, { at: [0, h, -6.4] }); } else g.box(w + .6, .6, 5.6, r, 0, h + .3, -3.4); g.box(w * .62, h * .78, .16, I, 0, h * .39, -.88, 0).box(w * .58, h * .74, .2, d, 0, h * .37, -.86, .7); if (k === 'shed') g.box(1.1, .2, .16, '#8d94a3', 0, 1.5, -.7, .6).box(.5, .5, .2, '#ffd12b', 0, 1.2, -.66, .7); }
+  return g; }
+/** Draws one panel. Everything else in the world is hidden for a moment. */
+export async function draw(w: World, st: Story, p: Panel, low: boolean, W = 720, H = 440): Promise<HTMLCanvasElement> {
+  const files = new Set(['tools', 'people', low ? 'people' : 'hi']); for (const [n] of p.props ?? []) files.add(n.startsWith('w_') ? 'track' : n.startsWith('g_') ? 'gear' : 'land-' + n); await Promise.race([Promise.all([...files].map(fetchClay)), new Promise(r => setTimeout(r, 5000))]);
+  const g = new T.Group(), own: Model[] = [], kit = (k: Kit) => { const m = k.done(); own.push(m); return both(m); }; g.add(kit(new Kit().box(120, .1, 80, p.land, 0, -.05, 0, 0))); const b = backdrop(p.set); if (b) g.add(kit(b));
+  for (const [who, x, z, a, job, tool] of p.folk ?? []) { const look = who === 'me' ? myLook(st.me) : who === 'driver' ? myLook(st.me, true) : CAST[who] ?? TOWN[who as Who].look, f = wear(look, low, true), q = new T.Group(); if (tool) give(f, tool); q.add(f); q.position.set(x, 0, z); q.rotation.y = -a; g.add(q); act(f, job, .55, 1); }
+  for (const [k, y, a, c, n, x, z, r, len] of p.cars ?? []) { const fam = a === '#1f8f86' && y === 1968 && st.own.includes('family'), v = raceCar(k, y, a === 'me' ? colors(st) : fam ? st.paint : [a, c], fam ? st.num : n, len); v.position.set(x, 0, z); v.rotation.y = -r; g.add(v); } for (const [n, x, z, r, s] of p.props ?? []) { const v = both(clay(n, { A: '#d7263d', B: '#fffdf4' })); v.position.set(x, 0, z); v.rotation.y = r; v.scale.setScalar(s); g.add(v); }
+  const seen: T.Object3D[] = [], { s, cam } = w, night = w.night, asp = cam.aspect; for (const o of s.children) if (o.visible && o !== cam) { seen.push(o); o.visible = false; } s.add(g); w.night = 0; cam.clearViewOffset(); cam.aspect = W / H; cam.near = .3; cam.fov = p.fov ?? 26; cam.position.set(...p.eye); cam.lookAt(...p.at); cam.updateMatrixWorld(); w.r.setClearColor(new T.Color(...rgb(p.sky)), 1); w.start(); w.render(0, 900);
+  const S = w.r.domElement, o = document.createElement('canvas'); o.width = W; o.height = H; o.getContext('2d')!.drawImage(S, 0, 0, S.width, S.height, 0, 0, W, H); w.r.setClearColor(new T.Color(0, 0, 0), 1); w.night = night; cam.aspect = asp; g.removeFromParent(); for (const q of seen) q.visible = true; for (const m of own) { m.solid.dispose(); m.line.dispose(); } return o; }
