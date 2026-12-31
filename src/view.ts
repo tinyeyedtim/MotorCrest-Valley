@@ -15,7 +15,8 @@ export class View { w: World; private set = new T.Group(); private fleet = new T
   private slow = 0; private seen = 0;
   /** Wipes the name tags, for when something else uses the screen. */ clear() { this.c2.setTransform(1, 0, 0, 1, 0, 0); this.c2.clearRect(0, 0, this.top.width, this.top.height); }
   /** Too few frames for a while: draw a little less sharply. */ watch(dt: number) { this.seen++; if (this.seen < 90) return; this.slow = this.slow * .97 + (dt > .021 ? .03 : 0); if (this.slow > .5 && this.w.sharp > .9) { this.w.sharp = Math.max(.9, Math.min(this.w.sharp, devicePixelRatio || 1) * .8); this.slow = 0; this.seen = 0; this.w.size(this.w.W, this.w.H); } }
-  /** Measured from the picture itself, because phones report the wrong window size while they turn. */ size() { const W = this.w.cv.clientWidth, H = this.w.cv.clientHeight; if (!W || !H) return; this.w.size(W, H); this.d2 = Math.min(2, devicePixelRatio || 1); this.top.width = W * this.d2; this.top.height = H * this.d2; } private d2 = 1; /** How far back the camera sits. */ zoom = 1;
+  /** Most dots for each point of the names layer. */ cap = 2;
+  /** Measured from the picture itself, because phones report the wrong window size while they turn. */ size() { const W = this.w.cv.clientWidth, H = this.w.cv.clientHeight; if (!W || !H) return; this.w.size(W, H); this.d2 = Math.min(this.cap, devicePixelRatio || 1); this.top.width = W * this.d2; this.top.height = H * this.d2; } private d2 = 1; /** How far back the camera sits. */ zoom = 1;
   // ---------- the place ----------
   private mesh(m: Model, x: number, y: number, z: number, yaw = 0, s = 1, map?: T.Texture) { const o = new T.Group(); for (const q of [new T.Mesh(m.solid, m.pen ? folkMat() : inkMat({ map })), new T.Mesh(m.line, m.pen ?? lineMat)]) { q.frustumCulled = false; o.add(q); } o.position.set(x, y, z); o.rotation.y = yaw; o.scale.setScalar(s); this.set.add(o); return o; }
   private ads: T.Texture | null = null;

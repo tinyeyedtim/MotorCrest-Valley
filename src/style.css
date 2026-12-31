@@ -122,3 +122,5 @@ h2{font:400 26px/1.05 Bangers;letter-spacing:.3px}
 
 #aim{position:absolute;left:0;top:0;width:0;height:0;z-index:1}#aim::before,#aim::after{content:"";position:absolute;clip-path:polygon(100% 50%,0 0,24% 50%,0 100%)}#aim::before{left:-27px;top:-27px;width:58px;height:54px;background:var(--ink)}#aim::after{left:-16px;top:-17px;width:38px;height:34px;background:var(--sun)}#aim[hidden],body:not(.play) #aim{display:none}
 @media (max-height:520px){#sayPlace{top:26%}}
+
+/* Xbox: a plain curtain. The round one is two and a half times as wide as the television. */.xbox #wipe{left:0;top:0;width:100%;height:100%;margin:0;border-radius:0;transform:none;transition:none;display:none}.xbox #wipe.on{display:block}
