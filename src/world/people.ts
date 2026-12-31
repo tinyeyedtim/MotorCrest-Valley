@@ -22,7 +22,7 @@ export interface Person { name: string; color: string; look: Look; /** One entry
 export const TOWN = {
   grandma: { name: 'Grandma', color: '#8b4be0', gift: ['turnipSeed', 10], look: L('fanC', 'dot', '#b99af0', '#fffdf4', '#f1c096', '#e8e4da', '#5a6377', 5), says: [
     ['There you are, NAME! Welcome home. The garage is yours, the field is yours, and so is the smell in the garage.', 'Your grandpa left you his old dirt kart. Main Street is down the road to the right. Go on and say hello.', 'And take these turnip seeds. Push them in the dirt, add water, and act surprised in three days.'],
-    ['See all that mess across the road? We call it the Back Forty. Clear it, fence it, plant it. It is yours, NAME.', 'Your grandpa\'s farm tools rusted away. Make your own. Pick up loose sticks and stones, take the old car parts apart with your hands, then use the workbench in the garage.'],
+    ['See all that mess across the road? We call it the Back Forty. Clear it, fence it, plant it. It is yours, NAME.', 'Your grandpa\'s farm tools rusted away, all but the crowbar. Make your own. Pick up loose sticks and stones, take the old car parts apart with his crowbar or an axe, then use the workbench in the garage.'],
     ['Scrap metal makes nails. Wood and nails make nearly everything else. Try the workbench in the garage.'],
     ['The field likes turnips and tomatoes. The soil is so good I once grew a turnip by dropping a sandwich.'],
     ['Your grandpa won four races and lost two eyebrows. Best years of my life.'],
