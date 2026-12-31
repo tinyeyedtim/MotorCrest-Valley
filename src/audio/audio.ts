@@ -16,8 +16,8 @@ const store = (key: string, q: Parameters<typeof ask>[0]) => { let p = made.get(
 const ready = (k: string) => store(k, { fx: k });
 /** How loud each sound is next to the others. The ones heard most are the quietest. */
 const LOUD: Partial<Record<Sfx, number>> = { tap: .2, good: .32, bad: .38, gun: .36, wrench: .5, jack: .4, horn: .3, fuel: .32, radio: .2, crash: .85, crowd: .5, lights: .16, go: .32, flag: .24, lock: .32, backfire: .4, rub: .5, sling: .7, slam: .3, passStock: .7, passF90: .55 };
-let lastBig = -9; const put = (k: Sfx, b: AudioBuffer) => { const s = ac!.createBufferSource(), g = ac!.createGain(); s.buffer = b; g.gain.value = LOUD[k] ?? .6; s.connect(g).connect(sfx); s.start(); };
-export function play(k: Sfx) { if (!ac || settings.sfx === 0) return; const t = ac.currentTime, o = sfx; if (k !== 'tap' && k !== 'type') lastBig = t; switch (k) {
+const put = (k: Sfx, b: AudioBuffer) => { const s = ac!.createBufferSource(), g = ac!.createGain(); s.buffer = b; g.gain.value = LOUD[k] ?? .6; s.connect(g).connect(sfx); s.start(); };
+export function play(k: Sfx) { if (!ac || settings.sfx === 0) return; const t = ac.currentTime, o = sfx; switch (k) {
   case 'type': hiss(t, .02, 3000, 2, .1, o); break; case 'cash': tone(1318, t, .08, 'square', .1, o); tone(1760, t + .07, .25, 'square', .1, o); break;
   default: { const b = have.get(k); if (b) put(k, b); else ready(k).then(x => { if (ac!.currentTime - t < .25) put(k, x); }, () => { /* reported when the sounds were made */ }); } } }
 /** One footstep. Very soft, and never twice the same. */
@@ -40,8 +40,12 @@ export function thud(k: 'dig' | 'water' | 'plant' | 'pick' | 'chop' | 'crack' | 
   case 'splash': hiss(t, .3, 1100, .6, .3, sfx); hiss(t + .08, .25, 2400, .9, .14, sfx); break; } }
 /** The bell above a shop door. */
 export function bell() { if (!ac || settings.sfx === 0) return; const t = ac.currentTime; for (const [f, d] of [[1568, 0], [2093, .09]]) { tone(f, t + d, .5, 'sine', .07, sfx); tone(f * 2.76, t + d, .22, 'sine', .025, sfx); } }
-/** The hit of a comic panel. Stays quiet when the moment already has a sound of its own. */
-export function panel() { setTimeout(() => { if (ac && ac.currentTime - lastBig > .15) play('slam'); }, 40); }
+/** A house or car door: a small latch and a soft tap of wood. Tim, December 31, 2026: doors must stay quiet. The heavy slam is only for bad moments. */
+export function door() { if (!ac || settings.sfx === 0) return; const t = ac.currentTime, r = .96 + Math.random() * .08; tone(1240 * r, t, .028, 'sine', .045, sfx, .8); hiss(t, .022, 2600 * r, 2, .05, sfx); tone(205 * r, t + .07, .075, 'sine', .11, sfx, .72); hiss(t + .07, .05, 700 * r, .9, .055, sfx); }
+/** A comic page turning. */
+export function paper() { if (!ac || settings.sfx === 0) return; const t = ac.currentTime, r = .9 + Math.random() * .2; hiss(t, .1, 3400 * r, .8, .045, sfx); hiss(t + .055, .13, 2100 * r, .7, .05, sfx); }
+/** The metal detector: a short blip, higher when you are close. `k` is 0 far to 1 right on it. */
+export function blip(k: number) { if (!ac || settings.sfx === 0) return; tone(480 + 620 * k * k, ac.currentTime, .05 + .04 * k, 'sine', .05 + .05 * k, sfx); }
 let lastPass = -99;
 /** A car going by, heard from the fence. Only stock cars and the V10 years have one so far. */
 export function passing(kind: string, year: number) { if (!ac || ac.currentTime - lastPass < 9) return; const k = kind === 'stock' || kind === 'truck' ? 'passStock' : kind === 'formula' && year >= 1989 && year < 2006 ? 'passF90' : null; if (k) { lastPass = ac.currentTime; play(k); } }
@@ -63,9 +67,12 @@ let gr: { s: BiquadFilterNode; sg: GainNode; d: BiquadFilterNode; dg: GainNode }
 /** Squeal on hard ground, scrabble and rumble on dirt and grass. All 0 to 1. */
 export function tires(slide: number, loose: number, speed: number) { if (!ac) return; if (!gr) { const make = (type: BiquadFilterType, f: number, q: number) => { const b = ac!.createBufferSource(), fl = ac!.createBiquadFilter(), g = ac!.createGain(); b.buffer = noise; b.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; b.connect(fl).connect(g).connect(sfx); b.start(); return [fl, g] as const; }, [s, sg] = make('bandpass', 900, 9), [d, dg] = make('lowpass', 420, .8); gr = { s, sg, d, dg }; } const t = ac.currentTime; gr.sg.gain.setTargetAtTime(slide * (1 - loose) * .5, t, .05); gr.s.frequency.setTargetAtTime(760 + speed * 420 + slide * 160, t, .05); gr.dg.gain.setTargetAtTime(speed * (loose * (.16 + slide * .3) + .05), t, .06); gr.d.frequency.setTargetAtTime(260 + speed * 500 + slide * loose * 900, t, .06); }
 // ---------- music ----------
-export type Mood = 'menu' | 'race' | 'win' | 'lose';
+export type Mood = 'valley' | 'menu' | 'race' | 'win' | 'lose';
+/** Calm songs for the valley, made for this game by music-tools/songs.js. The first one plays until you pick another at the jukebox. */
+export const VALLEY: [string, number, string, string][] = [['valley-porch', 4456421, 'Porch Light', 'Soft piano, bells, a little crackle.'], ['valley-dawn', 4032000, 'Turnips at Dawn', 'Guitar and flute.'], ['valley-road', 3848727, 'Slow Road Home', 'Front porch country.'], ['valley-pond', 4233600, 'Gone Fishing', 'Lazy, with a clarinet.'], ['valley-stars', 5131636, 'Stars Over the Farm', 'Slow piano and strings.']];
 /** Tim's picks (December 28, 2026): file name and exact length in samples. Files are in public/music, made by sounds-to-choose/round2/make-game-songs.mjs. */
 export const SONGS: Record<Mood, [string, number][]> = {
+  valley: [[VALLEY[0][0], VALLEY[0][1]]],
   menu: [['menu-hiphop', 3763200]],
   race: [['race-hiphop', 3456000], ['race-rock', 2288432], ['race-video', 2171077], ['race-wild', 1969116]],
   win: [['win-hiphop', 3528000], ['win-wild', 2870237]],
@@ -76,9 +83,11 @@ const LEAD = .2, STAY = 100; let want: Mood | null = null, now: { mood: Mood; s:
 /** Shuffled like a deck of cards: every song is heard before one comes back. */
 const draw = (m: Mood) => { let b = bags[m]; if (!b?.length) { b = bags[m] = [...SONGS[m]].sort(() => Math.random() - .5); if (b.length > 1 && b[b.length - 1][0] === lastSong[m]) b.reverse(); } const s = b.pop()!; lastSong[m] = s[0]; return s; };
 const fetchSong = (n: string) => fetch(`${import.meta.env.BASE_URL}music/${n}.mp3`).then(r => { if (!r.ok) throw new Error(n + ' ' + r.status); return r.arrayBuffer(); });
-/** Unpacked songs are big, so the menu song and the last other one are kept instead of being unpacked again every time. Gives nothing back if the song is no longer wanted. */
-const songs = new Map<string, AudioBuffer>(); async function song(name: string, me: number): Promise<AudioBuffer | null> { const old = songs.get(name); if (old) return old; const raw = await fetchSong(name); if (me !== turn) return null; const b = await ac!.decodeAudioData(raw); for (const k of songs.keys()) if (k !== SONGS.menu[0][0] && name !== SONGS.menu[0][0]) songs.delete(k); songs.set(name, b); return b; }
+/** Unpacked songs are big, so the valley song and the last other one are kept instead of being unpacked again every time. Gives nothing back if the song is no longer wanted. */
+const songs = new Map<string, AudioBuffer>(); async function song(name: string, me: number): Promise<AudioBuffer | null> { const old = songs.get(name); if (old) return old; const raw = await fetchSong(name); if (me !== turn) return null; const b = await ac!.decodeAudioData(raw); const stay = SONGS.valley[0][0]; for (const k of songs.keys()) if (k !== stay || name.startsWith('valley-')) songs.delete(k); songs.set(name, b); return b; }
 export function music(mood: Mood | null) { if (mood === want) return; want = mood; turn++; fadeOut(.35); busy = false; if (want) void startMusic(); }
+/** Which song plays in the valley. */
+export function valleySong(id: string) { const v = VALLEY.find(q => q[0] === id) ?? VALLEY[0]; if (SONGS.valley[0][0] === v[0]) return; SONGS.valley = [[v[0], v[1]]]; bags.valley = []; if (want === 'valley') { want = null; music('valley'); } }
 function fadeOut(tc: number) { if (!now || !ac) return; const n = now; now = null; n.s.onended = null; n.g.gain.setTargetAtTime(0, ac.currentTime, tc); try { n.s.stop(ac.currentTime + tc * 6); } catch { /* already stopped */ } }
 /** Plays one song. With several to choose from, it goes a whole number of rounds, at least STAY seconds, and then the next one comes. */
 async function startMusic(tries = 0): Promise<void> { if (!ac || !want || now || busy || settings.music === 0) return; busy = true; const mood = want, me = turn, [name, n] = draw(mood); try { const b = await song(name, me); if (!b || me !== turn) return; const s = ac.createBufferSource(), g = ac.createGain(), sec = n / 44100, t = ac.currentTime + .05; s.buffer = b; s.loop = true; s.loopStart = LEAD; s.loopEnd = LEAD + sec; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + .5); s.connect(g).connect(mus); s.start(t, LEAD); now = { mood, s, g }; busy = false;

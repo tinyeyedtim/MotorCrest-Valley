@@ -152,6 +152,10 @@ export const TOWN = {
   ember: { name: 'Ember Anvil', color: '#ff7a1a', look: L('fanA', 'mei', '#5a6377', '#ff7a1a', '#8d5a38', '#1a1210', '#22242f'), says: [
     ['Ember Anvil. My mother is the Anvil, I am the Daughter. Bring me iron from the mine and I will make you anything that clanks.', 'You need a pickaxe down there. Build one at your workbench.'],
     ['Three iron and a coal make a steel bar, NAME. Cheaper than Darlene. Do not tell Darlene.']] },
+  loosey: { name: 'Loosey Gravel', color: '#ff7a1a', look: { ...L('juno', 'mei', '#ff7a1a', '#22242f', '#c98556', '#8a3f1c', '#5a4632'), tall: 1.02 }, says: [
+    ['Loosey Gravel. I run the rally. One car at a time, no traffic, no rivals. Plenty of trees.', 'I sit next to you and read the corners out loud. If I stop reading, I have closed my eyes.'],
+    ['Fastest way round a tree is not through it, NAME. I have tested both.'],
+    ['Dirt slides, tar bites. When the road turns gray, you can brake later.']] },
   rusty: { name: 'Rusty Wallet', color: '#8a5228', look: { ...L('fanB', 'gus', '#8a5228', '#ffd12b', '#f1c096', '#b5431f', '#22242f'), tall: 1.04 }, says: [
     ['Rusty Wallet. Two car dealerships, one speedboat, no regrets. You smell like a small garage.'],
     ['I bought a faster car this morning, NAME. I was bored.'],

@@ -2,7 +2,7 @@
  *  Distances are metres, times are seconds. Speeds on screen are multiplied by `mph` so the cars feel as fast as they look. */
 export type Surface = 'dirt' | 'road' | 'concrete' | 'grass' | 'kerb';
 export type Family = 'kart' | 'dirt' | 'stock' | 'formula';
-export type CarId = Family | 'wing' | 'parka' | 'truck' | 'almost' | 'free' | 'too' | 'breeze' | 'windy' | 'proto';
+export type CarId = Family | 'wing' | 'parka' | 'truck' | 'almost' | 'free' | 'too' | 'breeze' | 'windy' | 'proto' | 'rally';
 export interface CarSpec {
   id: CarId; /** Which of Tim's four setups it grew from. */ fam: Family; name: string; feel: string; tip: string;
   /** Top speed, and how hard it pulls away. */ top: number; pull: number; power: number;
@@ -15,7 +15,7 @@ export interface CarSpec {
   /** Sideways grip left in the rear tires when they spin. Low means power slides. */ spin: number; /** How much gas the slide helper still allows in the middle of a turn. High lets you hang the tail out. */ loose: number;
   /** Turning weight. High feels heavy and slow to change its mind. */ heavy: number; /** How much weight rolls forward and back. */ dive: number; front: number;
   /** How smoothly a slide grows and comes back. Low is nervous, high is calm. */ calm: number; base: number; lock: number; /** How fast the wheel turns. */ hands: number; /** How much the wheels turn into a slide by themselves. */ catch: number; /** Slide angle where the spin helper steps in. */ guard: number;
-  /** Share of the grip a rival dares to use. */ dare: number; len: number; wid: number; mass: number; mph: number; /** How far the body leans in a turn. */ lean: number; sound: [string, number]; look: ['kart' | 'stock' | 'formula' | 'sprint' | 'truck' | 'proto', number]; /** Rivals in a mixed field pick from these years. */ years?: number[];
+  /** Share of the grip a rival dares to use. */ dare: number; len: number; wid: number; mass: number; mph: number; /** How far the body leans in a turn. */ lean: number; sound: [string, number]; look: ['kart' | 'stock' | 'formula' | 'sprint' | 'truck' | 'proto' | 'rally', number]; /** Rivals in a mixed field pick from these years. */ years?: number[];
 }
 const BASE: Record<Family, CarSpec> = {
   kart: { id: 'kart', fam: 'kart', name: 'Kart', feel: 'Light and twitchy', tip: 'Keep your speed up. Small, early turns beat big ones.', top: 25, pull: 7.5, power: 92, brake: 10, brakeFront: .35, grip: { dirt: .86, road: 1.42, concrete: 1.36, grass: .55, kerb: 1.3 }, wings: 0, tail: 1.04, peakF: .125, peakR: .105, slide: .82, spin: .78, loose: .45, heavy: .62, dive: .1, front: .45, calm: 4.5, base: 1.5, lock: .5, hands: 5.2, catch: .55, guard: .42, dare: .86, len: 2.6, wid: 1.7, mass: 180, mph: 1.1, lean: .015, sound: ['kart', 2000], look: ['kart', 1995] },
@@ -33,8 +33,10 @@ export const CARS: Record<CarId, CarSpec> = { ...BASE,
   too: like('formula', { id: 'too', name: 'Formula Too car', feel: 'Quick and tidy', tip: 'Now there are wings. Trust the fast corners.', top: 58, pull: 10.5, power: 430, brake: 15, wings: .0002, sound: ['formula', 1987], look: ['formula', 1998] }, .92),
   breeze: like('formula', { id: 'breeze', name: 'Light Breeze car', feel: 'A small car on big banking', tip: 'Tuck in behind someone, then pull out late.', top: 62, pull: 9.5, power: 450, brake: 13, wings: .0002, heavy: 1.2, dare: .83, sound: ['formula', 1987], look: ['formula', 1993] }, .9),
   windy: like('formula', { id: 'windy', name: 'Windy Car', feel: 'Very fast, and always turning left', tip: 'Smooth hands. Use the draft down the straights.', top: 74, pull: 11.5, power: 760, wings: .00028, heavy: 1.2, sound: ['formula', 1995], look: ['formula', 1999] }, .95),
-  proto: like('formula', { id: 'proto', name: 'No Sleep racer', feel: 'Planted, wide and tireless', tip: 'Long races are won by not hitting anything.', top: 62, pull: 10.5, power: 560, brake: 15.5, wings: .0003, heavy: 1.35, mass: 950, lean: .02, len: 5.2, wid: 2.2, sound: ['gt', 2015], look: ['proto', 2020] }, .93) };
+  proto: like('formula', { id: 'proto', name: 'No Sleep racer', feel: 'Planted, wide and tireless', tip: 'Long races are won by not hitting anything.', top: 62, pull: 10.5, power: 560, brake: 15.5, wings: .0003, heavy: 1.35, mass: 950, lean: .02, len: 5.2, wid: 2.2, sound: ['gt', 2015], look: ['proto', 2020] }, .93),
+  rally: like('dirt', { id: 'rally', name: 'Rally car', feel: 'Four wheels digging, at home anywhere', tip: 'Turn in early on dirt. On tar it grips much more, so brake later.', top: 40, pull: 10.5, power: 235, brake: 10, brakeFront: .54, grip: { dirt: .98, road: 1.16, concrete: 1.12, grass: .66, kerb: 1 }, tail: 1.03, spin: .8, heavy: 1.1, hands: 3.8, dare: .8, base: 2.6, len: 4.5, wid: 2, mass: 1050, mph: 1.3, lean: .06, sound: ['rally', 1985], look: ['rally', 1985] }) };
 /** Tim's own adjustments. 1 is how the car comes. */
+
 export interface Tune { grip: number; slide: number; turn: number; weight: number; power: number; brakes: number }
 export const STOCK_TUNE: Tune = { grip: 1, slide: 1, turn: 1, weight: 1, power: 1, brakes: 1 };
 export const tuned = (c: CarSpec, t: Tune): CarSpec => ({ ...c, grip: Object.fromEntries(Object.entries(c.grip).map(([k, v]) => [k, v * t.grip])) as CarSpec['grip'], tail: c.tail * (1 - (t.slide - 1) * .22), slide: Math.min(.97, c.slide * (1 + (t.slide - 1) * .1)), guard: c.guard * t.slide, hands: c.hands * t.turn, lock: c.lock * (1 + (t.turn - 1) * .4), heavy: c.heavy * t.weight, dive: c.dive * t.weight, pull: c.pull * t.power, power: c.power * t.power, top: c.top * (1 + (t.power - 1) * .33), brake: c.brake * t.brakes });

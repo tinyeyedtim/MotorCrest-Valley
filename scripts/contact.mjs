@@ -1,0 +1,3 @@
+/** Puts test pictures on one sheet. node scripts/contact.mjs <folder> <out.png> <width of one> <columns> a.png b.png ... */
+import { chromium } from 'playwright-core'; import fs from 'fs'; const [, , dir, out, w, n, ...f] = process.argv, b = await chromium.launch({ channel: 'msedge' }), p = await b.newPage({ viewport: { width: w * n, height: 600 } });
+await p.setContent(`<body style="margin:0;display:grid;grid-template-columns:repeat(${n},${w}px);align-items:start;background:#222">${f.map(q => `<img style="width:100%" src="data:image/png;base64,${fs.readFileSync(`${dir}/${q}`).toString('base64')}">`).join('')}`); await p.screenshot({ path: `${dir}/${out}`, fullPage: true }); await b.close();

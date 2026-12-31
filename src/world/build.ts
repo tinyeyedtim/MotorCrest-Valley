@@ -7,7 +7,7 @@ export interface Round { x: number; z: number; r: number }
 export interface Oval { x: number; z: number; a: number; b: number }
 /** Something with a button prompt. */
 export interface Use { x: number; z: number; r: number; /** Height of the prompt. */ y?: number; verb: string; label: string; say?: string[]; from?: string; go?: Spot; lock?: boolean; /** Opens something instead of talking. */ act?: Act }
-export type Act = 'mirror' | 'sleep' | 'bench' | 'repair' | 'orders' | 'fish' | 'race' | 'strip' | 'wait' | 'lost' | 'juke' | 'kart' | 'cars' | 'hangar' | 'hq' | 'lab' | 'team' | 'family' | 'foundry' | 'pizza' | 'home' | 'tractor' | `deliver:${number}` | `sign:${string}` | `shop:${string}`;
+export type Act = 'mirror' | 'sleep' | 'bench' | 'repair' | 'orders' | 'fish' | 'race' | 'strip' | 'wait' | 'lost' | 'juke' | 'kart' | 'cars' | 'hangar' | 'hq' | 'lab' | 'team' | 'family' | 'foundry' | 'pizza' | 'home' | 'tractor' | 'trophies' | 'people' | 'rally' | `gift:${string}` | `deliver:${number}` | `sign:${string}` | `shop:${string}`;
 /** Walk or drive in here and you are somewhere else. */
 export interface Exit extends Box { to: PlaceId; walk: Omit<Spot, 'place'>; drive?: Omit<Spot, 'place'> }
 /** Drive through here and you are on a real track. `u` is where you join it, `out` is where you come back. */
