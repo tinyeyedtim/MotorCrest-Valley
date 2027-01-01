@@ -149,8 +149,6 @@ export const RECIPES: { id: string; n: number; need: [string, number][] }[] = [
   { id: 'nails', n: 4, need: [['scrap', 1]] }, { id: 'fence', n: 3, need: [['wood', 2], ['nails', 1]] }, { id: 'gate', n: 1, need: [['wood', 3], ['nails', 2]] }, { id: 'chest', n: 1, need: [['wood', 10], ['nails', 4]] }, { id: 'sprinkler', n: 1, need: [['scrap', 3], ['nails', 2]] }, { id: 'path', n: 2, need: [['stone', 1]] }, { id: 'lantern', n: 1, need: [['wood', 2], ['scrap', 1]] }, { id: 'scarecrow', n: 1, need: [['wood', 3], ['fiber', 5]] },
   { id: 'wall', n: 2, need: [['stone', 4]] }, { id: 'flowers', n: 1, need: [['wood', 4], ['fiber', 6]] }, { id: 'birdbath', n: 1, need: [['stone', 12]] }, { id: 'bench', n: 1, need: [['wood', 10], ['nails', 4]] }, { id: 'planter', n: 1, need: [['scrap', 4], ['fiber', 6]] }, { id: 'podium', n: 1, need: [['wood', 6], ['stone', 10]] } ];
 /** The decoration shop shows three of these a day, and they keep going round. */
-const DECOR = ['chair', 'flowers', 'boom', 'planter', 'lamp', 'duck', 'bench', 'rug', 'sofa', 'fridge'];
-export const onShow = (day: number) => [0, 1, 2].map(i => DECOR[((day - 1) * 3 + i) % DECOR.length]);
 export const BAGS: { size: number; price: number; name: string }[] = [{ size: 18, price: 400, name: 'Gym bag' }, { size: 26, price: 1500, name: 'Hiking pack' }, { size: 36, price: 5000, name: 'Pit crew pack' }];
 
 // ---- later tools: wheelbarrow, metal detector and drill ----

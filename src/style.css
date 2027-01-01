@@ -134,3 +134,4 @@ h2{font:400 26px/1.05 Bangers;letter-spacing:.3px}
 @media (max-height:520px){.touch #wld:has(#talk:not([hidden])) #notes{grid-auto-flow:column}}
 @media (max-height:520px){.touch #todo{left:calc(212px + var(--l));right:calc(78px + var(--r));transform:none;width:fit-content;max-width:none;margin-inline:auto}}
 .touch #notes,.touch #sayPlace{z-index:2}
+/* How rare a piece of furniture is, next to its price. */.itb .rare{align-self:center;font:700 13px/1.1 Barlow;font-style:normal;padding:4px 7px;border:2px solid var(--ink);background:#fffdf4;color:#0b0d11}.itb .rare.rU{background:#8fe08a}.itb .rare.rR{background:#46b0ff}.itb .rare.rB{background:#ffd12b}
